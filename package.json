@@ -16,7 +16,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "hono": "^4.13.22"
+    "hono": "^4.13.23"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",
