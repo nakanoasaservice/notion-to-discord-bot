@@ -19,15 +19,15 @@
     "hono": "^4.13.23"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.70.2",
-    "@cloudflare/vitest-plugin": "^1.9.2",
-    "@notionhq/client": "^5.32.0",
-    "discord-api-types": "^0.38.60",
+    "@cloudflare/vite-plugin": "^1.72.0",
+    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@notionhq/client": "^5.34.0",
+    "discord-api-types": "^0.38.62",
     "typescript": "^7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.171.0"
   },
   "devEngines": {
     "runtime": {
