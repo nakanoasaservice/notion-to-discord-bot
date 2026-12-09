@@ -87,6 +87,15 @@ function ChannelIdField({
   channelId: Signal<string>;
   isValid: ReadonlySignal<boolean>;
 }) {
+  const inputStyle = computed(() => ({
+    width: "100%",
+    padding: "0.75rem",
+    borderRadius: "4px",
+    border: `1px solid ${isValid.value ? "#ccc" : "#d32f2f"}`,
+    fontSize: "1rem",
+    boxSizing: "border-box",
+  }));
+
   return (
     <div style={{ flex: "1 1 300px" }}>
       <label
@@ -104,20 +113,13 @@ function ChannelIdField({
         inputMode="numeric"
         id="channelId"
         placeholder="e.g. 1234567890123456789"
-        value={channelId.value}
+        value={channelId}
         onInput={(e) => {
           if (e.currentTarget instanceof HTMLInputElement) {
             channelId.value = e.currentTarget.value;
           }
         }}
-        style={{
-          width: "100%",
-          padding: "0.75rem",
-          borderRadius: "4px",
-          border: `1px solid ${isValid.value ? "#ccc" : "#d32f2f"}`,
-          fontSize: "1rem",
-          boxSizing: "border-box",
-        }}
+        style={inputStyle}
       />
       <small
         style={{
@@ -148,7 +150,7 @@ function TitleField({ title }: { title: Signal<string> }) {
       <textarea
         id="title"
         rows={1}
-        value={title.value}
+        value={title}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
@@ -156,7 +158,11 @@ function TitleField({ title }: { title: Signal<string> }) {
         }}
         onInput={(e) => {
           if (e.currentTarget instanceof HTMLTextAreaElement) {
-            title.value = e.currentTarget.value.replace(/\n/g, "");
+            // Pasted text can contain newlines. Write the result back too:
+            // the signal does not update the field when its value is unchanged.
+            const singleLine = e.currentTarget.value.replace(/\n/g, "");
+            e.currentTarget.value = singleLine;
+            title.value = singleLine;
           }
         }}
         placeholder="e.g. Task Updated"
@@ -208,7 +214,60 @@ function GeneratedUrl({
       ? "Please enter a Channel ID"
       : "Please enter a valid 17-19 digit Channel ID";
   });
-  const copied = copyState.value;
+  const cannotCopy = computed(() => !canCopy.value);
+
+  const labelStyle = computed(() => ({
+    display: "block",
+    marginBottom: "0.5rem",
+    fontWeight: "bold",
+    color: isValid.value ? "#2e7d32" : "#d32f2f",
+  }));
+  const labelText = computed(() => (isValid.value ? "Your Webhook URL" : "Invalid Channel ID"));
+  const outputStyle = computed(() => ({
+    flex: "1 1 0",
+    minWidth: "0",
+    display: "flex",
+    alignItems: "center",
+    padding: "0.75rem 0.875rem",
+    backgroundColor: "#fff",
+    borderRadius: "6px",
+    fontSize: "0.9rem",
+    wordBreak: "break-all",
+    border: "1px solid #ddd",
+    fontFamily: "monospace",
+    minHeight: "2.75rem",
+    color: canCopy.value ? "#333" : "#999",
+    cursor: canCopy.value ? "pointer" : "not-allowed",
+    boxSizing: "border-box",
+    textAlign: "left",
+    appearance: "none",
+  }));
+  const copyButtonStyle = computed(() => ({
+    padding: "0.75rem",
+    backgroundColor: canCopy.value ? "#2e7d32" : "#a5d6a7",
+    color: "white",
+    border: "none",
+    borderRadius: "4px",
+    cursor: canCopy.value ? "pointer" : "not-allowed",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: "44px",
+    width: "44px",
+  }));
+  const noteStyle = computed(() => ({
+    color: copyState.value === "failed" ? "#d32f2f" : "#2e7d32",
+    display: "block",
+    marginTop: "0.5rem",
+    fontWeight: "bold",
+    visibility: copyState.value === "idle" ? "hidden" : "visible",
+    opacity: copyState.value === "idle" ? 0 : 1,
+    transition: "opacity 0.2s ease-in-out",
+    minHeight: "1.2rem",
+  }));
+  const noteText = computed(() =>
+    copyState.value === "copied" ? "Copied!" : copyState.value === "failed" ? "Failed to copy" : "",
+  );
 
   // Show the copy result for a moment, then hide it again. The timer is
   // cleared when the state changes again or the component unmounts.
@@ -239,16 +298,8 @@ function GeneratedUrl({
 
   return (
     <div style={{ marginTop: "2rem" }}>
-      <label
-        htmlFor="generatedUrl"
-        style={{
-          display: "block",
-          marginBottom: "0.5rem",
-          fontWeight: "bold",
-          color: isValid.value ? "#2e7d32" : "#d32f2f",
-        }}
-      >
-        {isValid.value ? "Your Webhook URL" : "Invalid Channel ID"}
+      <label htmlFor="generatedUrl" style={labelStyle}>
+        {labelText}
       </label>
       <div
         style={{
@@ -259,73 +310,31 @@ function GeneratedUrl({
         <button
           type="button"
           onClick={copyToClipboard}
-          disabled={!canCopy.value}
+          disabled={cannotCopy}
           aria-label="Copy Webhook URL"
-          style={{
-            flex: "1 1 0",
-            minWidth: "0",
-            display: "flex",
-            alignItems: "center",
-            padding: "0.75rem 0.875rem",
-            backgroundColor: "#fff",
-            borderRadius: "6px",
-            fontSize: "0.9rem",
-            wordBreak: "break-all",
-            border: "1px solid #ddd",
-            fontFamily: "monospace",
-            minHeight: "2.75rem",
-            color: canCopy.value ? "#333" : "#999",
-            cursor: canCopy.value ? "pointer" : "not-allowed",
-            boxSizing: "border-box",
-            textAlign: "left",
-            appearance: "none",
-          }}
+          style={outputStyle}
         >
           {outputText}
         </button>
         <button
           type="button"
           onClick={copyToClipboard}
-          disabled={!canCopy.value}
-          style={{
-            padding: "0.75rem",
-            backgroundColor: canCopy.value ? "#2e7d32" : "#a5d6a7",
-            color: "white",
-            border: "none",
-            borderRadius: "4px",
-            cursor: canCopy.value ? "pointer" : "not-allowed",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            minWidth: "44px",
-            width: "44px",
-          }}
+          disabled={cannotCopy}
+          style={copyButtonStyle}
           aria-label="Copy URL"
         >
           <CopyIcon />
         </button>
       </div>
-      <small
-        style={{
-          color: copied === "failed" ? "#d32f2f" : "#2e7d32",
-          display: "block",
-          marginTop: "0.5rem",
-          fontWeight: "bold",
-          visibility: copied !== "idle" ? "visible" : "hidden",
-          opacity: copied !== "idle" ? 1 : 0,
-          transition: "opacity 0.2s ease-in-out",
-          minHeight: "1.2rem",
-        }}
-      >
-        {copied === "copied" ? "Copied!" : copied === "failed" ? "Failed to copy" : ""}
-      </small>
+      <small style={noteStyle}>{noteText}</small>
     </div>
   );
 }
 
 function App() {
-  // The form values. <App /> only hands the signals to the components that
-  // read them, so those re-render and <App /> itself never does.
+  // The form values. Components bind these signals (and values computed from
+  // them) straight to DOM properties, so typing updates only those properties
+  // and no component re-renders.
   const channelId = signal(getChannelIdFromLocation());
   const title = signal(getTitleFromLocation());
   const isValid = computed(() => channelId.value === "" || /^\d{17,19}$/.test(channelId.value));
