@@ -4,30 +4,29 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vp build",
-    "cf-typegen": "wrangler types",
-    "check-types": "tsc --noEmit",
+    "deploy": "cf deploy",
+    "deploy:preview": "cf previews deploy",
+    "dev": "cf dev",
+    "test": "vp test run",
+    "cf-typegen": "cf workers types",
     "check:fix": "vp check --fix",
     "check": "vp check",
-    "deploy": "pnpm run build && wrangler deploy",
-    "dev": "vp dev",
-    "preview": "pnpm run build && vp preview",
-    "start": "wrangler dev",
-    "test": "vp test run"
+    "build": "cf build"
   },
   "dependencies": {
-    "hono": "^4.13.23"
+    "hono": "^5.0.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.0",
-    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/vite-plugin": "^2.0.0",
+    "@cloudflare/vitest-plugin": "^1.11.1",
+    "@hono/cli": "^1.0.0",
     "@notionhq/client": "^5.34.0",
+    "@types/node": "^26.6.11",
+    "cf": "^1.0.0",
     "discord-api-types": "^0.38.62",
-    "typescript": "^7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "catalog:",
-    "wrangler": "^4.171.0"
+    "vitest": "catalog:"
   },
   "devEngines": {
     "runtime": {

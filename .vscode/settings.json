@@ -2,11 +2,10 @@
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
-    "source.fixAll": "explicit"
+    "source.fixAll.oxc": "always"
   },
   "files.associations": {
     ".dev.vars": "dotenv",
     ".dev.vars.example": "dotenv"
-  },
-  "cSpell.words": ["automations", "esbuild", "naas", "notionhq", "workerd"]
+  }
 }

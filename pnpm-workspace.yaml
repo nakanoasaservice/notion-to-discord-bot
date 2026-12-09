@@ -1,19 +1,33 @@
+# One virtual store per machine: every project and worktree's node_modules
+# only holds symlinks into it, so dependencies are not copied again.
+virtualStoreType: global
+
 allowBuilds:
   esbuild: true
   workerd: true
-  sharp: true
+
+# Vite+ ships its own builds of Vite and Vitest.
+overrides:
+  vite@*: "catalog:"
+  vitest@*: "catalog:"
+
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vitest: 5.1.1
   vite-plus: 1.8.0
-overrides:
-  vite@*: "catalog:"
-  vitest@*: "catalog:"
 peerDependencyRules:
   allowAny:
     - vitest
   allowedVersions:
     vitest: "*"
 
-# Vite+ selects Node from package.json; do not let pnpm override CI matrices.
+# Vite+ selects Node from package.json; do not let pnpm override it.
 runtimeOnFail: ignore
+minimumReleaseAgeExclude:
+  - "@cloudflare/build-output-utils@1.0.0"
+  - "@cloudflare/config@1.0.0"
+  - "@cloudflare/runtime-types@1.0.0"
+  - cf@1.0.0
+  - miniflare@5.20261207.0 || 5.20261207.1
+  - "@cloudflare/vite-plugin@2.0.0"
+  - "@cloudflare/vitest-plugin@1.11.1"

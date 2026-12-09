@@ -66,6 +66,9 @@ app.post("/:discordChannelId", async (c) => {
         })),
       },
     ],
+    // discord-api-types is a type-only dependency, so its enums are written
+    // as literals and checked against the enum members with `satisfies`.
+    /* oxlint-disable typescript/no-unsafe-enum-assignment */
     components: [
       {
         type: 1 satisfies ComponentType.ActionRow,
@@ -79,6 +82,7 @@ app.post("/:discordChannelId", async (c) => {
         ],
       },
     ],
+    /* oxlint-enable typescript/no-unsafe-enum-assignment */
   });
 
   return c.body(null, 204);
