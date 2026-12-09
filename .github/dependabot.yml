@@ -1,42 +1,36 @@
+# https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
 version: 2
 updates:
+  # npm packages (pnpm)
   - package-ecosystem: "npm"
     directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      timezone: "Asia/Tokyo"
-    versioning-strategy: "auto"
-    labels:
-      - "dependencies"
-    commit-message:
-      prefix: "chore"
-      include: "scope"
-    groups:
-      dependencies:
-        patterns:
-          - "*"
+    # Update the pinned Vite+ toolchain and setup-vp version together.
     ignore:
       - dependency-name: "vite"
       - dependency-name: "vite-plus"
       - dependency-name: "vitest"
       - dependency-name: "@voidzero-dev/vite-plus-core"
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
 
+  # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-      timezone: "Asia/Tokyo"
-    labels:
-      - "dependencies"
-      - "github-actions"
     commit-message:
-      prefix: "chore"
-      include: "scope"
-    groups:
-      dependencies:
-        patterns:
-          - "*"
+      prefix: "chore(ci)"

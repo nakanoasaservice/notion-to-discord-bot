@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "words": [
+    "automations",
+    "esbuild",
+    "naas",
+    "nakano",
+    "nakanoaas",
+    "nakanoasaservice",
+    "notionhq",
+    "workerd"
+  ]
+}

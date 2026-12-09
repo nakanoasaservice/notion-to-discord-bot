@@ -1,90 +1,352 @@
-import { useCallback, useEffect, useMemo, useState } from "hono/jsx";
 import { render } from "hono/jsx/dom";
+import { computed, effect, signal } from "hono/jsx/signal";
+import type { ReadonlySignal, Signal } from "hono/jsx/signal";
 
-function getChannelIdFromUrl(): string {
-  const pathname = window.location.pathname;
-  const pathChannelId = pathname.replace(/^\//, "").split("/")[0] || "";
-  return pathChannelId;
+function getChannelIdFromLocation(): string {
+  return window.location.pathname.replace(/^\//, "").split("/")[0] ?? "";
 }
 
-function getTitleFromUrl(): string {
-  const searchParams = new URLSearchParams(window.location.search);
-  return searchParams.get("title") || "";
+function getTitleFromLocation(): string {
+  return new URLSearchParams(window.location.search).get("title") ?? "";
 }
 
-// Update URL based on form values
-function updateUrl(channelId: string, title: string) {
-  if (typeof window === "undefined") return;
+// Path and query of this worker for the given form values. It is both the
+// address of the settings page and, behind the origin, the URL for Notion.
+function relayPath(channelId: string, title: string): string {
+  return title ? `/${channelId}?title=${encodeURIComponent(title)}` : `/${channelId}`;
+}
 
-  const newPath = `/${channelId}`;
-  const newSearch = title ? `?title=${encodeURIComponent(title)}` : "";
+function GitHubIcon() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      style={{ display: "block" }}
+      aria-label="GitHub Repository"
+    >
+      <title>GitHub Repository</title>
+      <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+    </svg>
+  );
+}
 
-  const newUrl = `${newPath}${newSearch}`;
+function CopyIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-label="Copy URL"
+    >
+      <title>Copy URL</title>
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
 
-  // Don't update if the URL is the same
-  if (window.location.pathname + window.location.search === newUrl) {
-    return;
-  }
+function GitHubLink() {
+  const hovered = signal(false);
 
-  window.history.replaceState(null, "", newUrl);
+  return (
+    <a
+      href="https://github.com/nakanoasaservice/notion-to-discord-bot"
+      target="_blank"
+      rel="noreferrer"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        color: "#37352f",
+        textDecoration: "none",
+        transition: "opacity 0.2s",
+        opacity: hovered.value ? 0.7 : 1,
+      }}
+      onMouseEnter={() => {
+        hovered.value = true;
+      }}
+      onMouseLeave={() => {
+        hovered.value = false;
+      }}
+    >
+      <GitHubIcon />
+    </a>
+  );
+}
+
+function ChannelIdField({
+  channelId,
+  isValid,
+}: {
+  channelId: Signal<string>;
+  isValid: ReadonlySignal<boolean>;
+}) {
+  return (
+    <div style={{ flex: "1 1 300px" }}>
+      <label
+        htmlFor="channelId"
+        style={{
+          display: "block",
+          marginBottom: "0.5rem",
+          fontWeight: "bold",
+        }}
+      >
+        Discord Channel ID <span style={{ color: "red" }}>*</span>
+      </label>
+      <input
+        type="number"
+        inputMode="numeric"
+        id="channelId"
+        placeholder="e.g. 1234567890123456789"
+        value={channelId.value}
+        onInput={(e) => {
+          if (e.currentTarget instanceof HTMLInputElement) {
+            channelId.value = e.currentTarget.value;
+          }
+        }}
+        style={{
+          width: "100%",
+          padding: "0.75rem",
+          borderRadius: "4px",
+          border: `1px solid ${isValid.value ? "#ccc" : "#d32f2f"}`,
+          fontSize: "1rem",
+          boxSizing: "border-box",
+        }}
+      />
+      <small
+        style={{
+          color: "#666",
+          display: "block",
+          marginTop: "0.25rem",
+        }}
+      >
+        Right-click channel → "Copy Channel ID"
+      </small>
+    </div>
+  );
+}
+
+function TitleField({ title }: { title: Signal<string> }) {
+  return (
+    <div style={{ flex: "1 1 300px" }}>
+      <label
+        htmlFor="title"
+        style={{
+          display: "block",
+          marginBottom: "0.5rem",
+          fontWeight: "bold",
+        }}
+      >
+        Custom Title (Optional)
+      </label>
+      <textarea
+        id="title"
+        rows={1}
+        value={title.value}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+          }
+        }}
+        onInput={(e) => {
+          if (e.currentTarget instanceof HTMLTextAreaElement) {
+            title.value = e.currentTarget.value.replace(/\n/g, "");
+          }
+        }}
+        placeholder="e.g. Task Updated"
+        style={{
+          width: "100%",
+          padding: "0.75rem",
+          borderRadius: "4px",
+          border: "1px solid #ccc",
+          fontSize: "1rem",
+          boxSizing: "border-box",
+          resize: "none",
+          overflowWrap: "break-word",
+          wordBreak: "break-word",
+          whiteSpace: "pre-wrap",
+          fieldSizing: "content",
+        }}
+      />
+      <small
+        style={{
+          color: "#666",
+          display: "block",
+          marginTop: "0.25rem",
+        }}
+      >
+        A title to display at the top of the Discord embed.
+      </small>
+    </div>
+  );
+}
+
+function GeneratedUrl({
+  channelId,
+  title,
+  isValid,
+}: {
+  channelId: ReadonlySignal<string>;
+  title: ReadonlySignal<string>;
+  isValid: ReadonlySignal<boolean>;
+}) {
+  const copyState = signal<"idle" | "copied" | "failed">("idle");
+  const canCopy = computed(() => channelId.value !== "" && isValid.value);
+  const generatedUrl = computed(() =>
+    canCopy.value ? window.location.origin + relayPath(channelId.value, title.value) : "",
+  );
+  // What the output box shows: the URL for Notion, or why there is none yet.
+  const outputText = computed(() => {
+    if (canCopy.value) return generatedUrl.value;
+    return isValid.value
+      ? "Please enter a Channel ID"
+      : "Please enter a valid 17-19 digit Channel ID";
+  });
+  const copied = copyState.value;
+
+  // Show the copy result for a moment, then hide it again. The timer is
+  // cleared when the state changes again or the component unmounts.
+  effect(() => {
+    const state = copyState.value;
+    const timer =
+      state === "idle"
+        ? undefined
+        : window.setTimeout(
+            () => {
+              copyState.value = "idle";
+            },
+            state === "copied" ? 1500 : 2000,
+          );
+    return () => window.clearTimeout(timer);
+  });
+
+  const copyToClipboard = async () => {
+    if (!generatedUrl.value) return;
+    try {
+      await navigator.clipboard.writeText(generatedUrl.value);
+      copyState.value = "copied";
+    } catch (err) {
+      console.error("Failed to copy:", err);
+      copyState.value = "failed";
+    }
+  };
+
+  return (
+    <div style={{ marginTop: "2rem" }}>
+      <label
+        htmlFor="generatedUrl"
+        style={{
+          display: "block",
+          marginBottom: "0.5rem",
+          fontWeight: "bold",
+          color: isValid.value ? "#2e7d32" : "#d32f2f",
+        }}
+      >
+        {isValid.value ? "Your Webhook URL" : "Invalid Channel ID"}
+      </label>
+      <div
+        style={{
+          display: "flex",
+          gap: "0.5rem",
+        }}
+      >
+        <button
+          type="button"
+          onClick={copyToClipboard}
+          disabled={!canCopy.value}
+          aria-label="Copy Webhook URL"
+          style={{
+            flex: "1 1 0",
+            minWidth: "0",
+            display: "flex",
+            alignItems: "center",
+            padding: "0.75rem 0.875rem",
+            backgroundColor: "#fff",
+            borderRadius: "6px",
+            fontSize: "0.9rem",
+            wordBreak: "break-all",
+            border: "1px solid #ddd",
+            fontFamily: "monospace",
+            minHeight: "2.75rem",
+            color: canCopy.value ? "#333" : "#999",
+            cursor: canCopy.value ? "pointer" : "not-allowed",
+            boxSizing: "border-box",
+            textAlign: "left",
+            appearance: "none",
+          }}
+        >
+          {outputText}
+        </button>
+        <button
+          type="button"
+          onClick={copyToClipboard}
+          disabled={!canCopy.value}
+          style={{
+            padding: "0.75rem",
+            backgroundColor: canCopy.value ? "#2e7d32" : "#a5d6a7",
+            color: "white",
+            border: "none",
+            borderRadius: "4px",
+            cursor: canCopy.value ? "pointer" : "not-allowed",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minWidth: "44px",
+            width: "44px",
+          }}
+          aria-label="Copy URL"
+        >
+          <CopyIcon />
+        </button>
+      </div>
+      <small
+        style={{
+          color: copied === "failed" ? "#d32f2f" : "#2e7d32",
+          display: "block",
+          marginTop: "0.5rem",
+          fontWeight: "bold",
+          visibility: copied !== "idle" ? "visible" : "hidden",
+          opacity: copied !== "idle" ? 1 : 0,
+          transition: "opacity 0.2s ease-in-out",
+          minHeight: "1.2rem",
+        }}
+      >
+        {copied === "copied" ? "Copied!" : copied === "failed" ? "Failed to copy" : ""}
+      </small>
+    </div>
+  );
 }
 
 function App() {
-  const [channelId, setChannelId] = useState(() => getChannelIdFromUrl());
-  const [title, setTitle] = useState(() => getTitleFromUrl());
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  // The form values. <App /> only hands the signals to the components that
+  // read them, so those re-render and <App /> itself never does.
+  const channelId = signal(getChannelIdFromLocation());
+  const title = signal(getTitleFromLocation());
+  const isValid = computed(() => channelId.value === "" || /^\d{17,19}$/.test(channelId.value));
 
-  const isValid = useMemo(() => channelId === "" || /^\d{17,19}$/.test(channelId), [channelId]);
-
-  const generatedUrl = useMemo(() => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const baseUrl = origin || "https://your-worker.workers.dev";
-    const idPart = channelId || "{DISCORD_CHANNEL_ID}";
-    let url = `${baseUrl}/${idPart}`;
-    if (title) {
-      url += `?title=${encodeURIComponent(title)}`;
+  // Keep the address bar in sync with the form values.
+  effect(() => {
+    const newUrl = relayPath(channelId.value, title.value);
+    if (window.location.pathname + window.location.search !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
     }
-    return url;
-  }, [channelId, title]);
+  });
 
-  const copyToClipboard = useCallback(async () => {
-    if (!channelId || !isValid || !generatedUrl) return;
-    try {
-      await navigator.clipboard.writeText(generatedUrl);
-      setCopyState("copied");
-    } catch (err) {
-      console.error("Failed to copy:", err);
-      setCopyState("failed");
-    }
-  }, [channelId, isValid, generatedUrl]);
-
-  // Update URL when form values change
-  useEffect(() => {
-    updateUrl(channelId, title);
-  }, [channelId, title]);
-
-  // Listen to popstate event to detect URL changes (browser back/forward)
-  useEffect(() => {
-    const handlePopState = () => {
-      setChannelId(getChannelIdFromUrl());
-      setTitle(getTitleFromUrl());
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
-
-  // Reset copy state after delay
-  useEffect(() => {
-    if (copyState === "idle") return;
-
-    const timeoutId = window.setTimeout(
-      () => setCopyState("idle"),
-      copyState === "copied" ? 1500 : 2000,
-    );
-
-    return () => window.clearTimeout(timeoutId);
-  }, [copyState]);
+  // Follow URL changes made by the browser (back/forward).
+  const onPopState = () => {
+    channelId.value = getChannelIdFromLocation();
+    title.value = getTitleFromLocation();
+  };
+  effect(() => {
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  });
 
   return (
     <div
@@ -108,36 +370,7 @@ function App() {
             marginBottom: "1rem",
           }}
         >
-          <a
-            href="https://github.com/nakanoasaservice/notion-to-discord-bot"
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              color: "#37352f",
-              textDecoration: "none",
-              transition: "opacity 0.2s",
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLElement).style.opacity = "0.7";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.opacity = "1";
-            }}
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              style={{ display: "block" }}
-              aria-label="GitHub Repository"
-            >
-              <title>GitHub Repository</title>
-              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-            </svg>
-          </a>
+          <GitHubLink />
           <a
             href="https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fnakanoasaservice%2Fnotion-to-discord-bot"
             target="_blank"
@@ -261,204 +494,16 @@ function App() {
               marginBottom: "1.5rem",
             }}
           >
-            <div style={{ flex: "1 1 300px" }}>
-              <label
-                htmlFor="channelId"
-                style={{
-                  display: "block",
-                  marginBottom: "0.5rem",
-                  fontWeight: "bold",
-                }}
-              >
-                Discord Channel ID <span style={{ color: "red" }}>*</span>
-              </label>
-              <input
-                type="number"
-                inputMode="numeric"
-                id="channelId"
-                placeholder="e.g. 1234567890123456789"
-                value={channelId}
-                onInput={(e) => setChannelId((e.target as HTMLInputElement).value)}
-                style={{
-                  width: "100%",
-                  padding: "0.75rem",
-                  borderRadius: "4px",
-                  border: `1px solid ${isValid ? "#ccc" : "#d32f2f"}`,
-                  fontSize: "1rem",
-                  boxSizing: "border-box",
-                }}
-              />
-              <small
-                style={{
-                  color: "#666",
-                  display: "block",
-                  marginTop: "0.25rem",
-                }}
-              >
-                Right-click channel → "Copy Channel ID"
-              </small>
-            </div>
-
-            <div style={{ flex: "1 1 300px" }}>
-              <label
-                htmlFor="title"
-                style={{
-                  display: "block",
-                  marginBottom: "0.5rem",
-                  fontWeight: "bold",
-                }}
-              >
-                Custom Title (Optional)
-              </label>
-              <textarea
-                id="title"
-                rows={1}
-                value={title}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                  }
-                }}
-                onInput={(e) => {
-                  const target = e.currentTarget as HTMLTextAreaElement;
-                  if (target) {
-                    const valueWithoutNewlines = target.value.replace(/\n/g, "");
-                    setTitle(valueWithoutNewlines);
-                  }
-                }}
-                placeholder="e.g. Task Updated"
-                style={{
-                  width: "100%",
-                  padding: "0.75rem",
-                  borderRadius: "4px",
-                  border: "1px solid #ccc",
-                  fontSize: "1rem",
-                  boxSizing: "border-box",
-                  resize: "none",
-                  overflowWrap: "break-word",
-                  wordBreak: "break-word",
-                  whiteSpace: "pre-wrap",
-                  fieldSizing: "content",
-                }}
-              />
-              <small
-                style={{
-                  color: "#666",
-                  display: "block",
-                  marginTop: "0.25rem",
-                }}
-              >
-                A title to display at the top of the Discord embed.
-              </small>
-            </div>
+            <ChannelIdField channelId={channelId} isValid={isValid} />
+            <TitleField title={title} />
           </div>
 
-          <div style={{ marginTop: "2rem" }}>
-            <label
-              htmlFor="generatedUrl"
-              style={{
-                display: "block",
-                marginBottom: "0.5rem",
-                fontWeight: "bold",
-                color: isValid ? "#2e7d32" : "#d32f2f",
-              }}
-            >
-              {isValid ? "Your Webhook URL" : "Invalid Channel ID"}
-            </label>
-            <div
-              style={{
-                display: "flex",
-                gap: "0.5rem",
-              }}
-            >
-              <button
-                type="button"
-                onClick={copyToClipboard}
-                disabled={!channelId || !isValid}
-                aria-label="Copy Webhook URL"
-                style={{
-                  flex: "1 1 0",
-                  minWidth: "0",
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "0.75rem 0.875rem",
-                  backgroundColor: "#fff",
-                  borderRadius: "6px",
-                  fontSize: "0.9rem",
-                  wordBreak: "break-all",
-                  border: "1px solid #ddd",
-                  fontFamily: "monospace",
-                  minHeight: "2.75rem",
-                  color: channelId && isValid ? "#333" : "#999",
-                  cursor: channelId && isValid ? "pointer" : "not-allowed",
-                  boxSizing: "border-box",
-                  textAlign: "left",
-                  appearance: "none",
-                }}
-              >
-                {channelId && isValid
-                  ? generatedUrl
-                  : channelId && !isValid
-                    ? "Please enter a valid 17-19 digit Channel ID"
-                    : "Please enter a Channel ID"}
-              </button>
-              <button
-                type="button"
-                onClick={copyToClipboard}
-                disabled={!channelId || !isValid}
-                style={{
-                  padding: "0.75rem",
-                  backgroundColor: !channelId || !isValid ? "#a5d6a7" : "#2e7d32",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "4px",
-                  cursor: !channelId || !isValid ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minWidth: "44px",
-                  width: "44px",
-                }}
-                aria-label="Copy URL"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-label="Copy URL"
-                >
-                  <title>Copy URL</title>
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
-              </button>
-            </div>
-            <small
-              style={{
-                color: copyState === "failed" ? "#d32f2f" : "#2e7d32",
-                display: "block",
-                marginTop: "0.5rem",
-                fontWeight: "bold",
-                visibility: copyState !== "idle" ? "visible" : "hidden",
-                opacity: copyState !== "idle" ? 1 : 0,
-                transition: "opacity 0.2s ease-in-out",
-                minHeight: "1.2rem",
-              }}
-            >
-              {copyState === "copied" ? "Copied!" : copyState === "failed" ? "Failed to copy" : ""}
-            </small>
-          </div>
+          <GeneratedUrl channelId={channelId} title={title} isValid={isValid} />
         </section>
       </main>
     </div>
   );
 }
-
-// oxlint-disable-next-line typescript/no-non-null-assertion -- root is guaranteed to be in the document
-const root = document.getElementById("root")!;
+const root = document.getElementById("root");
+if (!root) throw new Error("index.html has no #root element");
 render(<App />, root);

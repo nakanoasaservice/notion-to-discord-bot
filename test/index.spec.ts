@@ -1,5 +1,5 @@
-// test/index.spec.ts
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import app from "../src/index";
 
 describe("Notion to Discord Bot worker", () => {
