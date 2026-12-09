@@ -298,10 +298,13 @@ function GeneratedUrl({
 
   return (
     <div style={{ marginTop: "2rem" }}>
-      <label htmlFor="generatedUrl" style={labelStyle}>
+      {/* Not a <label>: the output is a pair of buttons, not a form field. */}
+      <div id="generatedUrlLabel" style={labelStyle}>
         {labelText}
-      </label>
+      </div>
       <div
+        role="group"
+        aria-labelledby="generatedUrlLabel"
         style={{
           display: "flex",
           gap: "0.5rem",
