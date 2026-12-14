@@ -14,15 +14,15 @@
     "build": "cf build"
   },
   "dependencies": {
-    "hono": "^5.0.0"
+    "hono": "^5.0.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0",
-    "@cloudflare/vitest-plugin": "^1.11.1",
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@hono/cli": "^1.0.0",
-    "@notionhq/client": "^5.34.0",
-    "@types/node": "^26.6.11",
-    "cf": "^1.0.0",
+    "@notionhq/client": "^5.35.0",
+    "@types/node": "^26.6.12",
+    "cf": "^1.1.0",
     "discord-api-types": "^0.38.62",
     "vite": "catalog:",
     "vite-plus": "catalog:",
