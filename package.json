@@ -22,7 +22,7 @@
     "@hono/cli": "^1.0.1",
     "@notionhq/client": "^5.35.2",
     "@types/node": "^26.6.12",
-    "cf": "^1.1.0",
+    "cf": "^1.2.0",
     "discord-api-types": "^0.38.64",
     "vite": "catalog:",
     "vite-plus": "catalog:",
