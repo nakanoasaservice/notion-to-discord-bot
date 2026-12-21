@@ -11,6 +11,10 @@ updates:
       - dependency-name: "vite-plus"
       - dependency-name: "vitest"
       - dependency-name: "@voidzero-dev/vite-plus-core"
+      # @types/node majors track Node majors. Bump it by hand together with the
+      # Node version used for development, not ahead of it.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: "weekly"
       day: "monday"
